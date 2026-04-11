@@ -1,5 +1,12 @@
 # Sistema de Gestão de Peças
 
+import os
+from openpyxl import Workbook
+
+# Criar pasta de caixas automaticamente
+if not os.path.exists("caixas"):
+    os.makedirs("caixas")
+
 # Listas principais
 pecas = []
 caixas = []
@@ -22,6 +29,25 @@ def validar_peca(peso, cor, comprimento):
     return len(motivos_reprovacao) == 0, motivos_reprovacao
 
 
+# Função para gerar Excel da caixa
+def gerar_excel_caixa(numero_caixa, caixa):
+    wb = Workbook()
+    ws = wb.active
+    ws.title = f"Caixa {numero_caixa}"
+
+    # Cabeçalho
+    ws.append(["ID", "Peso", "Cor", "Comprimento"])
+
+    # Dados
+    for p in caixa:
+        ws.append([p["id"], p["peso"], p["cor"], p["comprimento"]])
+
+    caminho = f"caixas/caixa_{numero_caixa}.xlsx"
+    wb.save(caminho)
+
+    print(f"Arquivo salvo em: {caminho}")
+
+
 # Função para adicionar peça na caixa
 def adicionar_em_caixa(peca):
     global caixa_atual
@@ -31,12 +57,20 @@ def adicionar_em_caixa(peca):
     if len(caixa_atual) == 10:
         numero_caixa = len(caixas) + 1
 
+        print(f"\nFechando caixa {numero_caixa}...")
+
+        # Marcar número da caixa
         for p in caixa_atual:
             p["caixa"] = numero_caixa
 
         caixas.append(caixa_atual)
+
+        # Gerar Excel
+        gerar_excel_caixa(numero_caixa, caixa_atual)
+
         caixa_atual = []
-        print(f"Caixa {numero_caixa} fechada com 10 peças!")
+
+        print(f"Caixa {numero_caixa} fechada com 10 peças!\n")
 
 
 # Função para cadastrar peça
@@ -46,12 +80,11 @@ def cadastrar_peca():
 
     try:
         peso = float(input("Digite o peso: "))
+        cor = input("Digite a cor: ")
         comprimento = float(input("Digite o comprimento: "))
     except ValueError:
         print("Erro: peso e comprimento devem ser números!")
         return
-
-    cor = input("Digite a cor: ")
 
     aprovada, motivos = validar_peca(peso, cor, comprimento)
 
@@ -182,5 +215,5 @@ def menu():
             print("Opção inválida!")
 
 
-# Execução do programa
+# Execução
 menu()
